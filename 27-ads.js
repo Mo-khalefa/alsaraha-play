@@ -1,7 +1,7 @@
-/* Mo Khalefa Ai: ad pacing. One Monetag Vignette zone, at most one impression per 4 minutes,
+/* Mo Khalefa Ai: ad pacing. One Monetag In-Page Push zone, at most one impression per 4 minutes,
    shared across the game page and the download page (same origin, same localStorage key). */
 (function(){
-  var ZONE='12395095', SRC='https://n6wxm.com/vignette.min.js', GAP=4*60*1000, KEY='mk_ad_last';
+  var ZONE='12392063', SRC='https://nap5k.com/tag.min.js', GAP=4*60*1000, KEY='mk_ad_last';
   var cs=document.currentScript, page=(cs&&cs.getAttribute('data-page'))||'game';
   var game=page!=='download', lastInput=Date.now();
   function now(){ return Date.now(); }
