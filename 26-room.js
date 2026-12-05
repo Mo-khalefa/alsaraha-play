@@ -130,11 +130,11 @@ function render0(p){
     <button class="cfr-b cfr-d" onclick="cfrJoin()">🚪 ادخل الغرفة</button>`;
     return;
   }
-  const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?room='+code;
+  const link=location.origin+location.pathname+'?room='+code;
   const wa='https://wa.me/?text='+encodeURIComponent('يلا نلعب لعبة الصراحة أونلاين 🎮🔥 كود الغرفة: '+code+'\n'+link);
   const pls=[`<div class="cfr-pl"><span>${voiceOn?'🎤':'🎧'}</span><span>${esc(myName)} (أنت)</span></div>`].concat(Object.keys(members).map(id=>`<div class="cfr-pl"><span>${members[id].vs?'🎤':'🎧'}</span><span>${esc(members[id].name)}</span></div>`)).join('');
   p.innerHTML=`<button class="cfr-x" onclick="cfrClose()" title="تصغير">—</button><h3>غرفة الصراحة</h3><div class="cfr-code">${esc(code)}</div>
-  <button class="cfr-b cfr-g" id="cfr-copy" onclick="cfrCopy()">انسخ رابط الغرفة وابعته لأصحابك</button>
+  <button class="cfr-b cfr-g" id="cfr-copy" onclick="cfrCopy()">${Date.now()<copiedUntil?'اتنسخ':'انسخ رابط الغرفة وابعته لأصحابك'}</button>
   <div style="margin:10px 0 4px;font-weight:800;font-size:.85rem;color:#94a3b8">اللاعبين في الغرفة</div>${pls}
   <div style="margin:10px 0 4px;font-weight:800;font-size:.85rem;color:#94a3b8">💬 الشات (للي مش عايز يفتح المايك)</div><div id="cfr-log" class="cfr-log">${chatHtml()}</div><div class="cfr-row"><input id="cfr-msg" placeholder="اكتب رسالة..." maxlength="300" onkeydown="if(event.key==='Enter')cfrSend()"><button onclick="cfrSend()">إرسال</button></div>
   <button class="cfr-b ${voiceOn?'cfr-d':'cfr-g'}" onclick="${voiceOn?'cfrStop()':'cfrStart()'}">${voiceOn?'🔇 قفل المايك':'🎙️ بدء المحادثة'}</button>
@@ -150,7 +150,8 @@ function mkCode(){ let c=''; for(let i=0;i<4;i++) c+=Math.floor(Math.random()*10
 window.cfrOpen=function(){ openFlag=true; minimized=false; render(); };
 window.cfrClose=function(){ if(inRoom){ minimized=true; render(); } else { openFlag=false; render(); } };
 window.cfrMin=function(){ minimized=true; render(); };
-window.cfrCopy=function(){ const link=location.origin+location.pathname.replace(/[^/]*$/,'')+'?room='+code; const done=()=>{ const b=$('#cfr-copy'); if(b){ b.textContent='اتنسخ'; setTimeout(()=>{ const x=$('#cfr-copy'); if(x) x.textContent='انسخ رابط الغرفة وابعته لأصحابك'; },2000); } toast('اتنسخ'); };
+let copiedUntil=0;
+window.cfrCopy=function(){ const link=location.origin+location.pathname+'?room='+code; const done=()=>{ copiedUntil=Date.now()+2000; const b=$('#cfr-copy'); if(b){ b.textContent='اتنسخ'; setTimeout(()=>{ const x=$('#cfr-copy'); if(x) x.textContent='انسخ رابط الغرفة وابعته لأصحابك'; },2000); } toast('اتنسخ'); };
   const fb=()=>{ try{ const t=document.createElement('textarea'); t.value=link; t.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.focus(); t.select(); const ok=document.execCommand('copy'); t.remove(); if(ok){ done(); return; } }catch(e){} window.prompt('انسخ الرابط:',link); };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(link).then(done,fb); } else fb(); }catch(e){ fb(); } };
 window.cfrSend=function(){ const i=$('#cfr-msg'); if(!i) return; const t=i.value.trim().slice(0,300); if(!t) return; if(!send('*',{k:'chat',t:t})){ toast('الاتصال بيتعاد.. جرب تاني'); return; } i.value=''; addChat(myName,t,true); i.focus(); };
