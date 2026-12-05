@@ -1,47 +1,68 @@
-/* Mo Khalefa Ai: ad pacing. One Monetag In-Page Push zone, at most one impression per 4 minutes,
-   shared across the game page and the download page (same origin, same localStorage key).
-   Only fires when the device is online: offline it makes no request and shows nothing. */
+/* Mo Khalefa Ai ads.
+   1) Bottom banner strip: Adsterra 320x50 (unit 32685941). Written into the page while it is
+      still parsing, so the network's own snippet runs exactly as issued and lands in the slot.
+      The strip is 56px tall plus the phone's safe area, and the page is shortened/padded by the
+      same amount so nothing sits underneath it.
+   2) Interstitial pacing for the game page, kept from the approved behaviour: one impression at
+      most every 4 minutes, never while the player is tapping, nothing at all offline.
+      window.MKInterstitial() is the hook. Nothing fires until the Adsterra interstitial code
+      is dropped into fire() below. */
 (function(){
-  var ZONE='12392063', SRC='https://nap5k.com/tag.min.js', GAP=4*60*1000, KEY='mk_ad_last';
-  var cs=document.currentScript, page=(cs&&cs.getAttribute('data-page'))||'game';
-  var game=page!=='download', lastInput=Date.now();
-  var added=[];
-  function now(){ return Date.now(); }
-  function online(){ return typeof navigator==='undefined' || navigator.onLine!==false; }
-  function last(){ try{ return +localStorage.getItem(KEY)||0; }catch(e){ return window.__mkLast||0; } }
-  function mark(){ try{ localStorage.setItem(KEY,String(now())); }catch(e){ window.__mkLast=now(); } }
-  function due(){ return now()-last()>=GAP; }
-  function cleanup(){
-    try{ var s=document.getElementById('mk-ad'); if(s&&s.parentNode) s.parentNode.removeChild(s); }catch(e){}
-    for(var i=0;i<added.length;i++){ try{ if(added[i]&&added[i].parentNode) added[i].parentNode.removeChild(added[i]); }catch(e){} }
-    added=[];
+  var KEY='1695800e2059951788aa0cf7976fa284';
+  var cs=document.currentScript, page=(cs&&cs.getAttribute('data-page'))||'game', game=page==='game';
+  var GAP=4*60*1000, LAST='mk_ad_last', lastInput=Date.now();
+
+  function online(){ return typeof navigator==='undefined'||navigator.onLine!==false; }
+  function last(){ try{ return +localStorage.getItem(LAST)||0; }catch(e){ return window.__mkLast||0; } }
+  function mark(){ try{ localStorage.setItem(LAST,String(Date.now())); }catch(e){ window.__mkLast=Date.now(); } }
+  function due(){ return Date.now()-last()>=GAP; }
+
+  /* ---------- 1) the strip ---------- */
+  var css='#mk-adstrip{position:fixed;left:0;right:0;bottom:0;z-index:9997;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:rgba(11,18,32,.96);border-top:1px solid rgba(148,163,184,.22);display:flex;align-items:center;justify-content:center}'
+    +'#mk-adslot{width:320px;height:50px;overflow:hidden;display:flex;align-items:center;justify-content:center}'
+    +'#mk-adslot iframe{border:0;max-width:100%}'
+    +(game
+      ? '#root{height:calc(100dvh - 56px - env(safe-area-inset-bottom))!important}'
+       +'#cfr-panel{bottom:calc(68px + env(safe-area-inset-bottom))!important}'
+      : 'body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}');
+  if(document.readyState==='loading'){
+    document.write('<style id="mk-strip-css">'+css+'</style>'
+      +'<div id="mk-adstrip" role="complementary" aria-label="إعلان"><div id="mk-adslot">'
+      +'<script>atOptions={"key":"'+KEY+'","format":"iframe","height":50,"width":320,"params":{}};<\/script>'
+      +'<script data-cfasync="false" src="https://bauval.org/22/'+KEY+'"><\/script>'
+      +'</div></div>');
+  }else{
+    /* script was deferred or loaded late: build the strip without document.write */
+    var st=document.createElement('style'); st.id='mk-strip-css'; st.textContent=css; document.head.appendChild(st);
+    var strip=document.createElement('div'); strip.id='mk-adstrip'; strip.setAttribute('aria-label','إعلان');
+    strip.innerHTML='<div id="mk-adslot"></div>'; document.body.appendChild(strip);
+    var f=document.createElement('iframe'); f.width=320; f.height=50; f.scrolling='no'; f.frameBorder='0';
+    f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    document.getElementById('mk-adslot').appendChild(f);
+    var d=f.contentDocument; d.open();
+    d.write('<!doctype html><html><body style="margin:0"><script>atOptions={"key":"'+KEY+'","format":"iframe","height":50,"width":320,"params":{}};<\/script>'
+      +'<script data-cfasync="false" src="https://bauval.org/22/'+KEY+'"><\/script></body></html>');
+    d.close();
   }
-  function load(){
-    if(!online()) return;               /* never touch the network offline */
-    mark();
-    var body=document.body||document.documentElement;
-    var before=[]; for(var i=0;i<body.children.length;i++) before.push(body.children[i]);
-    var old=document.getElementById('mk-ad'); if(old&&old.parentNode) old.parentNode.removeChild(old);
-    var s=document.createElement('script'); s.id='mk-ad'; s.dataset.zone=ZONE; s.src=SRC;
-    body.appendChild(s);
-    setTimeout(function(){
-      if(!online()){ cleanup(); return; }
-      for(var i=0;i<body.children.length;i++){ var n=body.children[i]; if(before.indexOf(n)<0 && n.id!=='mk-ad') added.push(n); }
-    },1500);
+
+  /* ---------- 2) interstitial pacing + hook ---------- */
+  function fire(){
+    /* TODO(interstitial): paste the Adsterra interstitial code here. It inherits the pacing. */
   }
   if(game){
-    ['pointerdown','touchstart','keydown','input'].forEach(function(ev){ window.addEventListener(ev,function(){ lastInput=now(); },true); });
-    /* opening the game starts the 4 minute clock, so the first ad never shows right as people start playing */
-    if(due()) mark();
+    ['pointerdown','touchstart','keydown','input'].forEach(function(ev){
+      window.addEventListener(ev,function(){ lastInput=Date.now(); },true);
+    });
+    if(due()) mark(); /* the clock starts when the game opens, so nothing pops as play begins */
   }
   function tick(){
-    if(!online()) return;               /* offline: stop trying entirely */
+    if(!online()) return;
     if(document.visibilityState!=='visible') return;
     if(!due()) return;
-    if(game && now()-lastInput<8000) return; /* never while someone is tapping */
-    load();
+    if(game && Date.now()-lastInput<8000) return;
+    mark(); fire();
   }
-  window.addEventListener('online',function(){ setTimeout(tick,1200); });   /* connection back: resume */
-  window.addEventListener('offline',function(){ cleanup(); });              /* connection gone: drop what is showing */
-  setTimeout(function(){ tick(); setInterval(tick,5000); }, game?5000:3000);
+  window.MKInterstitial=function(){ if(online()&&due()){ mark(); fire(); } };
+  window.addEventListener('online',function(){ setTimeout(tick,1200); });
+  if(game) setTimeout(function(){ tick(); setInterval(tick,5000); },5000);
 })();
