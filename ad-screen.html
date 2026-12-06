@@ -76,8 +76,8 @@
         (t.classList && t.classList.contains('glow'))) closeScreen();
   }, true);
 
-  /* Nothing filled after 8 s: close on our own, so he never stares at a blank screen. */
-  var timer = setTimeout(closeScreen, 8000);
+  /* Nothing filled after 3 s: close on our own, so he never stares at a blank screen. */
+  var timer = setTimeout(closeScreen, 3000);
 
   /* The network inserts its own element into the page when an ad fills: stop the spinner then. */
   var watch = setInterval(function () {
@@ -85,6 +85,7 @@
       clearInterval(watch);
       clearTimeout(timer);
       state.classList.add('gone');
+      try { if (window.parent && window.parent !== window) window.parent.postMessage('mk-ad-fill', '*'); } catch (e) {}
     }
   }, 500);
 })();

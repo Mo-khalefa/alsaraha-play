@@ -107,7 +107,7 @@
      them), or here if it never loads. Offline, nothing opens and the game never waits. */
   if(game){
     var ADSCREEN='ad-screen.html';
-    var overlay=null, trap=null, armed=true, lastShown=0, openedAt=0;
+    var overlay=null, trap=null, fillGuard=null, armed=true, lastShown=0, openedAt=0, played=false;
 
     function seen(){
       var bs=document.querySelectorAll('button'), out=[];
@@ -126,17 +126,27 @@
       var st=roomState();
       return !!(st&&/^(q|punish|turn|loading|spin)$/.test(st.s||''));
     }
+    /* a round is under way: the room's own phases, or the single-phone round chrome
+       («لعبة جديدة» / the wheel). Note «لعبة جديدة» is a different string from «جولة جديدة». */
+    function inRound(){
+      if(roundRunning()) return true;
+      return has('لعبة جديدة')||has('انقر للاختيار');
+    }
+    /* the round has ended: the end/winner screen, never the setup screen */
+    function endScreen(){
+      var st=roomState();
+      if(st&&st.s==='win') return true;                      /* room: winner screen */
+      return has('جولة جديدة');
+    }
     function safeNow(){
       if(!online()) return false;
       if(document.visibilityState!=='visible') return false;
-      if(roundRunning()) return false;                       /* hard block: a question is up */
-      var st=roomState();
-      if(st&&st.s==='win') return true;                      /* room: winner screen */
-      return has('جولة جديدة')||has('ابدأ اللعب');           /* end screen or setup screen */
+      if(roundRunning()||inRound()) return false;            /* hard block: a question is up */
+      return endScreen();
     }
     function closeScreen(){
       if(!overlay) return;
-      clearTimeout(trap); trap=null;
+      clearTimeout(trap); trap=null; clearTimeout(fillGuard); fillGuard=null;
       try{ overlay.parentNode.removeChild(overlay); }catch(e){}
       overlay=null;
     }
@@ -156,19 +166,28 @@
       overlay=box; openedAt=Date.now();
       /* if the ad page itself never arrives, get out of the way */
       setTimeout(function(){ if(!loaded&&overlay===box) closeScreen(); },4000);
+      /* and if it is up but the network has filled nothing, the page says so at 3 s and we
+         take it down here as well. A fill message cancels this guard, so a real ad stays. */
+      fillGuard=setTimeout(function(){ if(overlay===box) closeScreen(); },6000);
       /* and never trap the player behind it */
       trap=setTimeout(closeScreen,25000);
       return true;
     }
-    window.addEventListener('message',function(e){ if(e&&e.data==='mk-ad-close') closeScreen(); });
+    window.addEventListener('message',function(e){
+      if(!e) return;
+      if(e.data==='mk-ad-close') closeScreen();
+      if(e.data==='mk-ad-fill'){ clearTimeout(fillGuard); fillGuard=null; }   /* a real ad is up: let it stay */
+    });
     window.MKAdScreen={open:openScreen,close:closeScreen};
 
     setTimeout(function(){
       setInterval(function(){
         /* a round started under an open overlay: drop it at once */
-        if(overlay){ if(roundRunning()) closeScreen(); return; }
-        var safe=safeNow();
-        if(!safe){ armed=true; return; }                     /* re-arm once the round starts */
+        if(overlay){ if(roundRunning()||inRound()) closeScreen(); return; }
+        if(inRound()){ played=true; armed=true; return; }     /* a round is running: arm for its end */
+        if(!played) return;                                  /* nothing played yet: first load and the
+                                                                setup screen stay completely ad-free */
+        if(!safeNow()) return;
         if(!armed) return;                                   /* already had its one showing */
         if(Date.now()-lastShown<10*1000) return;             /* never back-to-back */
         armed=false; lastShown=Date.now();
