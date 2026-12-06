@@ -3,8 +3,8 @@
       still parsing, so the network's own snippet runs exactly as issued and lands in the slot.
       The strip is 56px tall plus the phone's safe area, and the page is shortened/padded by the
       same amount so nothing sits underneath it.
-   2) The online chip (#olb) is docked in that same bottom band, above the ad, so it can
-      never sit on the game's top bar (رجوع / لعبة جديدة / الهدف) or any other control.
+   2) The online chip (#olb) shows on the setup and end screens only; it is hidden while a
+      round is running and on the room screen, so it never sits on the game's top bar.
    3) Interstitial pacing for the game page, kept from the approved behaviour: one impression at
       most every 4 minutes, never while the player is tapping, nothing at all offline.
       window.MKInterstitial() is the hook. Nothing fires until the Adsterra interstitial code
@@ -14,32 +14,19 @@
   var cs=document.currentScript, page=(cs&&cs.getAttribute('data-page'))||'game', game=page==='game';
   var GAP=4*60*1000, LAST='mk_ad_last', lastInput=Date.now();
 
-  /* ---------- 0) the online chip: one bottom band with the strip ---------- */
-  var chip=document.getElementById('olb');
-  var BAND=chip?84:56;
-  if(chip){
-    try{
-      chip.style.cssText+=';position:fixed;top:auto;left:50%;right:auto;bottom:calc(52px + env(safe-area-inset-bottom))'
-        +';transform:translateX(-50%);font-size:12px;padding:5px 14px;white-space:nowrap;text-align:center;z-index:9998';
-    }catch(e){}
-  }
-
   function online(){ return typeof navigator==='undefined'||navigator.onLine!==false; }
   function last(){ try{ return +localStorage.getItem(LAST)||0; }catch(e){ return window.__mkLast||0; } }
   function mark(){ try{ localStorage.setItem(LAST,String(Date.now())); }catch(e){ window.__mkLast=Date.now(); } }
   function due(){ return Date.now()-last()>=GAP; }
 
   /* ---------- 1) the strip ---------- */
-  var css='#mk-adstrip{position:fixed;left:0;right:0;bottom:0;z-index:9997;height:calc('+BAND+'px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:rgba(11,18,32,.96);border-top:1px solid rgba(148,163,184,.22);display:flex;align-items:center;justify-content:center'
-    +(chip?';flex-direction:column;justify-content:flex-end':'')
-    +'}'
+  var css='#mk-adstrip{position:fixed;left:0;right:0;bottom:0;z-index:9997;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:rgba(11,18,32,.96);border-top:1px solid rgba(148,163,184,.22);display:flex;align-items:center;justify-content:center}'
     +'#mk-adslot{width:320px;height:50px;overflow:hidden;display:flex;align-items:center;justify-content:center}'
     +'#mk-adslot iframe{border:0;max-width:100%}'
     +(game
-      ? '#root{height:calc(100dvh - '+BAND+'px - env(safe-area-inset-bottom))!important}'
-       +'.app-root{height:calc(100dvh - '+BAND+'px - env(safe-area-inset-bottom))!important}'
-       +'#cfr-panel{bottom:calc('+(BAND+12)+'px + env(safe-area-inset-bottom))!important}'
-      : 'body{padding-bottom:calc('+(BAND+10)+'px + env(safe-area-inset-bottom))!important}');
+      ? '#root{height:calc(100dvh - 56px - env(safe-area-inset-bottom))!important}'
+       +'#cfr-panel{bottom:calc(68px + env(safe-area-inset-bottom))!important}'
+      : 'body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}');
   if(document.readyState==='loading'){
     document.write('<style id="mk-strip-css">'+css+'</style>'
       +'<div id="mk-adstrip" role="complementary" aria-label="إعلان"><div id="mk-adslot">'
@@ -100,7 +87,25 @@
     },2000);
   })();
 
-  /* ---------- 3) interstitial pacing + hook ---------- */
+  /* ---------- 3) the online chip: start screen only ----------
+     The chip is a start-screen call to action. It is hidden while a round is running and on
+     the room screen, and it comes back on the setup screen or on the end screen. */
+  (function(){
+    var chip=document.getElementById('olb'); if(!chip) return;
+    function has(txt){ var bs=document.querySelectorAll('button');
+      for(var i=0;i<bs.length;i++){ if((bs[i].textContent||'').indexOf(txt)>=0) return true; } return false; }
+    function setup(){ return has('ابدأ اللعب'); }
+    function ended(){ return has('جولة جديدة'); }
+    function room(){ return !!(document.getElementById('cfr-panel')||document.getElementById('cfr-mirror')||document.querySelector('.cfr-code')||document.querySelector('#cfr-pill')); }
+    function sync(){
+      var show=!room()&&(setup()||ended());
+      var want=show?'flex':'none';
+      if(chip.style.display!==want) chip.style.display=want;
+    }
+    sync(); setInterval(sync,700);
+  })();
+
+  /* ---------- 4) interstitial pacing + hook ---------- */
   function fire(){
     /* TODO(interstitial): paste the Adsterra interstitial code here. It inherits the pacing. */
   }
