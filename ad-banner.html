@@ -12,4 +12,20 @@
   };
 </script>
 <script data-cfasync="false" src="https://bauval.org/22/1695800e2059951788aa0cf7976fa284"></script>
+<!-- Social Bar: loaded only where it can actually render. This page is the app's 320x50 strip,
+     where the banner above is the whole ad, so the strip never loads it. On a taller viewport
+     (a full page) it loads once per page view, 6 s after the page opens, so nothing covers the
+     content while it is being read. Adsterra sets the real frequency on their side; the
+     dashboard has no cap to set here. -->
+<script>
+(function(){
+  if(window.innerHeight<160||window.innerWidth<300) return;
+  setTimeout(function(){
+    var s=document.createElement('script');
+    s.setAttribute('data-cfasync','false');
+    s.src='https://bauval.org/14/71261f2b9a3f5cbc40294bc2f27a6c46';
+    (document.body||document.documentElement).appendChild(s);
+  },6000);
+})();
+</script>
 </body></html>
