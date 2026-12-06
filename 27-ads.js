@@ -19,33 +19,63 @@
   function mark(){ try{ localStorage.setItem(LAST,String(Date.now())); }catch(e){ window.__mkLast=Date.now(); } }
   function due(){ return Date.now()-last()>=GAP; }
 
-  /* ---------- 1) the strip ---------- */
+  /* ---------- 1) the strip ----------
+     Built with the DOM and the network snippet runs inside a same-origin iframe, so Chrome's
+     document.write intervention (blocked on slow connections) can never stop it. The strip
+     reserves its space only while an ad is actually showing: if the slot is still blank after
+     about 8 seconds it is hidden and the page gets its full height back, and it comes back by
+     itself if an ad fills later. */
+  var ON='mk-ad-on';
   var css='#mk-adstrip{position:fixed;left:0;right:0;bottom:0;z-index:9997;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box;background:rgba(11,18,32,.96);border-top:1px solid rgba(148,163,184,.22);display:flex;align-items:center;justify-content:center}'
+    +'html:not(.'+ON+') #mk-adstrip{display:none!important}'
     +'#mk-adslot{width:320px;height:50px;overflow:hidden;display:flex;align-items:center;justify-content:center}'
     +'#mk-adslot iframe{border:0;max-width:100%}'
     +(game
-      ? '#root{height:calc(100dvh - 56px - env(safe-area-inset-bottom))!important}'
-       +'#cfr-panel{bottom:calc(68px + env(safe-area-inset-bottom))!important}'
-      : 'body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}');
-  if(document.readyState==='loading'){
-    document.write('<style id="mk-strip-css">'+css+'</style>'
-      +'<div id="mk-adstrip" role="complementary" aria-label="إعلان"><div id="mk-adslot">'
-      +'<script>atOptions={"key":"'+KEY+'","format":"iframe","height":50,"width":320,"params":{}};<\/script>'
-      +'<script data-cfasync="false" src="https://bauval.org/22/'+KEY+'"><\/script>'
-      +'</div></div>');
-  }else{
-    /* script was deferred or loaded late: build the strip without document.write */
-    var st=document.createElement('style'); st.id='mk-strip-css'; st.textContent=css; document.head.appendChild(st);
-    var strip=document.createElement('div'); strip.id='mk-adstrip'; strip.setAttribute('aria-label','إعلان');
-    strip.innerHTML='<div id="mk-adslot"></div>'; document.body.appendChild(strip);
-    var f=document.createElement('iframe'); f.width=320; f.height=50; f.scrolling='no'; f.frameBorder='0';
-    f.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
-    document.getElementById('mk-adslot').appendChild(f);
-    var d=f.contentDocument; d.open();
+      ? 'html.'+ON+' #root{height:calc(100dvh - 56px - env(safe-area-inset-bottom))!important}'
+       +'html.'+ON+' #cfr-panel{bottom:calc(68px + env(safe-area-inset-bottom))!important}'
+      : 'html.'+ON+' body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}');
+  var de=document.documentElement;
+  de.classList.add(ON);
+  var st=document.createElement('style'); st.id='mk-strip-css'; st.textContent=css; (document.head||de).appendChild(st);
+  var strip=document.createElement('div'); strip.id='mk-adstrip'; strip.setAttribute('role','complementary'); strip.setAttribute('aria-label','إعلان');
+  strip.innerHTML='<div id="mk-adslot"></div>';
+  (document.body||de).appendChild(strip);
+  var adFrame=document.createElement('iframe'); adFrame.width=320; adFrame.height=50; adFrame.scrolling='no'; adFrame.frameBorder='0';
+  adFrame.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+  document.getElementById('mk-adslot').appendChild(adFrame);
+  (function(){
+    var d=adFrame.contentDocument; d.open();
     d.write('<!doctype html><html><body style="margin:0"><script>atOptions={"key":"'+KEY+'","format":"iframe","height":50,"width":320,"params":{}};<\/script>'
       +'<script data-cfasync="false" src="https://bauval.org/22/'+KEY+'"><\/script></body></html>');
     d.close();
+  })();
+  /* filled = the network put something visible in the slot (an inner iframe that is loaded or
+     cross-origin, an image, or a link). A blank about:blank iframe or only script tags is empty. */
+  function filled(){
+    try{
+      var d=adFrame.contentDocument; if(!d||!d.body) return false;
+      var els=d.body.querySelectorAll('iframe,img,a,ins,div');
+      for(var i=0;i<els.length;i++){
+        var e=els[i];
+        if(e.tagName==='IFRAME'){
+          var s=e.getAttribute('src')||'';
+          if(s&&s!=='about:blank') return true;
+          try{ var id=e.contentDocument; if(id&&id.body&&(id.body.children.length>0||(id.body.innerText||'').trim())) return true; }
+          catch(x){ return true; }
+        }else if(e.offsetWidth>1&&e.offsetHeight>1) return true;
+      }
+    }catch(err){ return true; }
+    return false;
   }
+  (function(){
+    var t0=Date.now(), shown=true;
+    function set(on){ if(on===shown) return; shown=on; de.classList.toggle(ON,on); }
+    setInterval(function(){
+      var f=filled();
+      if(f) set(true);
+      else if(Date.now()-t0>8000) set(false);
+    },1000);
+  })();
 
   /* ---------- 2) Social Bar, game page only ----------
      Loaded once, and only after 5 minutes of actual play (a round running, not the setup
