@@ -31,7 +31,7 @@
     +'#mk-adslot{width:320px;height:50px;overflow:hidden;display:flex;align-items:center;justify-content:center}'
     +'#mk-adslot iframe{border:0;max-width:100%}'
     +(game
-      ? 'html.'+ON+' #root{height:calc(100dvh - 56px - env(safe-area-inset-bottom))!important}'
+      ? 'html.'+ON+' #root,html.'+ON+' .app-root{height:calc(100dvh - 56px - env(safe-area-inset-bottom))!important}'
        +'html.'+ON+' #cfr-panel{bottom:calc(68px + env(safe-area-inset-bottom))!important}'
       : 'html.'+ON+' body{padding-bottom:calc(66px + env(safe-area-inset-bottom))!important}');
   var de=document.documentElement;
