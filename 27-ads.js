@@ -77,46 +77,6 @@
     },1000);
   })();
 
-  /* ---------- 2) Social Bar, game page only ----------
-     Loaded once, and only after 5 minutes of actual play (a round running, not the setup
-     screen), and only while the tab is visible and the device is online. After that the
-     network decides what it draws and when; we never re-inject it on a timer. */
-  /* ---------- 2) Social Bar: inside a room, once per tab session ----------
-     It loads only when the player is actually in a room AND a round is running, after 30s of
-     that, and only once per tab session (sessionStorage), so moving between pages or coming
-     back to the site in the same tab never loads it again. Nothing on arrival, nothing on the
-     setup screen, nothing while joining, nothing on the landing or download pages (there is no
-     room there). After the one load the network decides what it draws; we never re-inject it. */
-  var SBURL='https://bauval.org/14/71261f2b9a3f5cbc40294bc2f27a6c46';
-  (function(){
-    var NEED=30*1000, played=0, tickAt=Date.now(), done=false, lastTouch=0;
-    try{ if(sessionStorage.getItem('mk_sb_done')==='1') done=true; }catch(e){}
-    ['pointerdown','touchstart','click','keydown'].forEach(function(ev){
-      window.addEventListener(ev,function(){ lastTouch=Date.now(); },true);
-    });
-    var inRoom=function(){
-      return !!(document.querySelector('#cfr-mirror')||document.querySelector('.cfr-code')||document.querySelector('#cfr-pill'));
-    };
-    var inRound=function(){
-      var bs=document.querySelectorAll('button');
-      for(var i=0;i<bs.length;i++){ if((bs[i].textContent||'').indexOf('ابدأ اللعب')>=0) return false; }
-      return true;
-    };
-    setInterval(function(){
-      var now=Date.now(), dt=now-tickAt; tickAt=now;
-      if(done) return;
-      if(document.visibilityState!=='visible'||!online()) return;
-      if(!inRoom()||!inRound()) return;
-      if(now-lastTouch<8000) return;
-      played+=dt;
-      if(played<NEED) return;
-      done=true;
-      try{ sessionStorage.setItem('mk_sb_done','1'); }catch(e){}
-      var s=document.createElement('script'); s.setAttribute('data-cfasync','false'); s.src=SBURL;
-      (document.body||document.documentElement).appendChild(s);
-    },2000);
-  })();
-
   /* ---------- 3) the online chip: start screen only ----------
      The chip is a start-screen call to action. It is hidden while a round is running and on
      the room screen, and it comes back on the setup screen or on the end screen. */
