@@ -4,6 +4,8 @@ const $=(s,r)=> (r||document).querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let ws=null, myId=null, code='', myName=localStorage.getItem('cfr_name')||'', members={}, inRoom=false, voiceOn=false, mic=null, minimized=false, needTap=false, closing=false, reconnT=null, ping=null;
 let hostId=null, gstate=null, lastCur='', lastProg='', gObs=null, gObsT=null, lastGsJson='';
+/* Online rooms play the phone-friendly bank: the page's question/punishment picker asks this. */
+window.__mkOnlineBank=function(){ try{ return !!(inRoom&&code); }catch(e){ return false; } };
 const vpc={}; let ICE=null, iceAt=0;
 function rid(){ let i=localStorage.getItem('cfr_id'); if(!i){ i='u'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3); localStorage.setItem('cfr_id',i);} return i; }
 function amHost(){ try{ return inRoom&&code&&localStorage.getItem('cfr_host_'+code)==='1'; }catch(e){ return false; } }
