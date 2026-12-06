@@ -113,7 +113,7 @@ const CSS=`#cfr-panel{position:fixed;z-index:10001;left:50%;transform:translateX
 .cfr-on{background:linear-gradient(135deg,#dc2626,#ef4444);box-shadow:0 0 0 2px rgba(239,68,68,.28)}
 .cfr-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#fff;margin-left:9px;vertical-align:middle;animation:cfrrec 1.1s ease-in-out infinite}
 @keyframes cfrrec{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.25;transform:scale(.8)}} .cfr-d{background:#1e293b;border:1px solid #334155;color:#cbd5e1;font-weight:700}
-.cfr-x{position:absolute;top:10px;left:12px;background:none;border:0;color:#94a3b8;font-size:20px;cursor:pointer}
+.cfr-x{position:absolute;top:10px;left:12px;background:none;border:0;color:#94a3b8;font-size:20px;cursor:pointer}.cfr-min{position:absolute;top:10px;left:12px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font:900 22px/1 Tajawal,sans-serif;cursor:pointer;box-shadow:0 6px 16px rgba(14,165,233,.5);-webkit-tap-highlight-color:transparent}.cfr-min:active{transform:scale(.94)}
 .cfr-code{font-size:2.2rem;font-weight:900;letter-spacing:.3em;text-align:center;color:#38bdf8;direction:ltr;margin:2px 0 8px}
 .cfr-log{background:#0b1220;border-radius:12px;padding:8px;height:120px;overflow-y:auto;margin-bottom:6px}.cfr-msg{font-size:.85rem;margin-bottom:4px;word-break:break-word}.cfr-msg b{color:#38bdf8;margin-left:4px}.cfr-me b{color:#4ade80}.cfr-row{display:flex;gap:6px;margin-bottom:10px}.cfr-row input{margin:0;flex:1}.cfr-row button{border:0;border-radius:12px;background:#2563eb;color:#fff;font-weight:800;padding:0 16px;font-family:inherit}
 .cfr-pl{display:flex;align-items:center;gap:8px;background:#1e293b;border-radius:12px;padding:8px 12px;margin-bottom:6px;font-weight:700;font-size:.9rem}
@@ -142,7 +142,7 @@ function render0(p){
   const link=location.origin+location.pathname+'?room='+code;
   const wa='https://wa.me/?text='+encodeURIComponent('يلا نلعب لعبة الصراحة أونلاين 🎮🔥 كود الغرفة: '+code+'\n'+link);
   const pls=[`<div class="cfr-pl"><span>${voiceOn?'🎤':'🎧'}</span><span>${amHost()?'👑 ':''}${esc(myName)} (أنت)</span></div>`].concat(Object.keys(members).map(id=>`<div class="cfr-pl"><span>${members[id].vs?'🎤':'🎧'}</span><span>${id===hostId?'👑 ':''}${esc(members[id].name)}</span></div>`)).join('');
-  p.innerHTML=`<button class="cfr-x" onclick="cfrClose()" title="تصغير">—</button><h3>غرفة الصراحة</h3><div class="cfr-code">${esc(code)}</div>
+  p.innerHTML=`<button class="cfr-min" onclick="cfrClose()" title="تصغير" aria-label="تصغير">—</button><h3>غرفة الصراحة</h3><div class="cfr-code">${esc(code)}</div>
   <button class="cfr-b cfr-g" id="cfr-copy" onclick="cfrCopy()">${Date.now()<copiedUntil?'اتنسخ':'انسخ رابط الغرفة وابعته لأصحابك'}</button>
   <div style="margin:10px 0 4px;font-weight:800;font-size:.85rem;color:#94a3b8">اللاعبين في الغرفة</div>${pls}
   <div style="margin:10px 0 4px;font-weight:800;font-size:.85rem;color:#94a3b8">💬 الشات (للي مش عايز يفتح المايك)</div><div id="cfr-log" class="cfr-log">${chatHtml()}</div><div class="cfr-row"><input id="cfr-msg" placeholder="اكتب رسالة..." maxlength="300" onkeydown="if(event.key==='Enter')cfrSend()"><button onclick="cfrSend()">إرسال</button></div>
