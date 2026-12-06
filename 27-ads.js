@@ -5,7 +5,11 @@
       same amount so nothing sits underneath it.
    2) The online chip (#olb) shows on the setup and end screens only; it is hidden while a
       round is running and on the room screen, so it never sits on the game's top bar.
-   3) Interstitial pacing for the game page, kept from the approved behaviour: one impression at
+   3) Between-rounds ad screen: the same ad-screen.html the app loads, shown here in a
+      full-screen overlay, and only between rounds (setup screen, end/winner screen). Never
+      while a question is on screen, at most once per round, skipped when offline, and it
+      never blocks the game.
+   5) Interstitial pacing for the game page, kept from the approved behaviour: one impression at
       most every 4 minutes, never while the player is tapping, nothing at all offline.
       window.MKInterstitial() is the hook. Nothing fires until the Adsterra interstitial code
       is dropped into fire() below. */
@@ -95,7 +99,85 @@
     sync(); setInterval(sync,700);
   })();
 
-  /* ---------- 4) interstitial pacing + hook ---------- */
+  /* ---------- 4) between-rounds ad screen ----------
+     One ad page for everything: ad-screen.html, the same file the app loads. Here it goes into
+     a full-screen overlay iframe, and it is opened only when no round is running: the setup
+     screen or the end/winner screen, once per round. It closes on its own X, its «تم», a tap
+     on its dark background, its own 8 s no-fill timeout (it posts 'mk-ad-close' for all of
+     them), or here if it never loads. Offline, nothing opens and the game never waits. */
+  if(game){
+    var ADSCREEN='ad-screen.html';
+    var overlay=null, trap=null, armed=true, lastShown=0, openedAt=0;
+
+    function seen(){
+      var bs=document.querySelectorAll('button'), out=[];
+      for(var i=0;i<bs.length;i++){
+        var b=bs[i];
+        if(!b.offsetWidth||!b.offsetHeight) continue;      /* hidden buttons never count */
+        out.push(b.textContent||'');
+      }
+      return out;
+    }
+    function has(txt){ var t=seen(); for(var i=0;i<t.length;i++){ if(t[i].indexOf(txt)>=0) return true; } return false; }
+    function roomState(){
+      try{ return (window.__gs&&typeof window.__gs.state==='function')?window.__gs.state():null; }catch(e){ return null; }
+    }
+    function roundRunning(){
+      var st=roomState();
+      return !!(st&&/^(q|punish|turn|loading|spin)$/.test(st.s||''));
+    }
+    function safeNow(){
+      if(!online()) return false;
+      if(document.visibilityState!=='visible') return false;
+      if(roundRunning()) return false;                       /* hard block: a question is up */
+      var st=roomState();
+      if(st&&st.s==='win') return true;                      /* room: winner screen */
+      return has('جولة جديدة')||has('ابدأ اللعب');           /* end screen or setup screen */
+    }
+    function closeScreen(){
+      if(!overlay) return;
+      clearTimeout(trap); trap=null;
+      try{ overlay.parentNode.removeChild(overlay); }catch(e){}
+      overlay=null;
+    }
+    function openScreen(){
+      if(overlay||!online()) return false;
+      var box=document.createElement('div');
+      box.id='mk-adscreen';
+      box.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0f172a';
+      var f=document.createElement('iframe');
+      f.setAttribute('title','إعلان');
+      f.style.cssText='display:block;border:0;width:100%;height:100%;background:#0f172a';
+      var loaded=false;
+      f.onload=function(){ loaded=true; };
+      f.src=ADSCREEN;
+      box.appendChild(f);
+      (document.body||document.documentElement).appendChild(box);
+      overlay=box; openedAt=Date.now();
+      /* if the ad page itself never arrives, get out of the way */
+      setTimeout(function(){ if(!loaded&&overlay===box) closeScreen(); },4000);
+      /* and never trap the player behind it */
+      trap=setTimeout(closeScreen,25000);
+      return true;
+    }
+    window.addEventListener('message',function(e){ if(e&&e.data==='mk-ad-close') closeScreen(); });
+    window.MKAdScreen={open:openScreen,close:closeScreen};
+
+    setTimeout(function(){
+      setInterval(function(){
+        /* a round started under an open overlay: drop it at once */
+        if(overlay){ if(roundRunning()) closeScreen(); return; }
+        var safe=safeNow();
+        if(!safe){ armed=true; return; }                     /* re-arm once the round starts */
+        if(!armed) return;                                   /* already had its one showing */
+        if(Date.now()-lastShown<10*1000) return;             /* never back-to-back */
+        armed=false; lastShown=Date.now();
+        openScreen();
+      },1500);
+    },4000);
+  }
+
+  /* ---------- 5) interstitial pacing + hook ---------- */
   function fire(){
     /* TODO(interstitial): paste the Adsterra interstitial code here. It inherits the pacing. */
   }
