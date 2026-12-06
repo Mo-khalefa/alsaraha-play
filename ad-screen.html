@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="color-scheme" content="dark" />
+<meta name="referrer" content="origin" />
+<title>إعلان</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#0f172a; color:#e2e8f0;
+    font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center;
+    overflow:hidden; overscroll-behavior:none; -webkit-tap-highlight-color:transparent;
+    padding: calc(env(safe-area-inset-top) + 60px) 16px calc(env(safe-area-inset-bottom) + 92px);
+    box-sizing:border-box; }
+  .glow { position:fixed; inset:0; pointer-events:none;
+    background: radial-gradient(60% 40% at 50% 0%, rgba(14,165,233,.18), transparent 70%); }
+  #state { position:relative; z-index:1; text-align:center; }
+  #state .spinner { width:34px; height:34px; margin:0 auto 14px; border-radius:50%;
+    border:3px solid rgba(148,163,184,.25); border-top-color:#0ea5e9; animation:spin 900ms linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #state p { margin:0; font-size:15px; color:#94a3b8; }
+  #closeX { position:fixed; top:calc(env(safe-area-inset-top) + 10px); left:14px; z-index:2147483000;
+    width:44px; height:44px; border-radius:14px; border:1.5px solid rgba(14,165,233,.55);
+    background:rgba(15,23,42,.92); color:#e2e8f0; font-size:22px; line-height:1; display:flex;
+    align-items:center; justify-content:center; cursor:pointer; padding:0; }
+  #done { position:fixed; bottom:calc(env(safe-area-inset-bottom) + 18px); left:0; right:0; margin:0 auto;
+    z-index:2147483000; width:min(260px, 78vw); padding:14px 0; border:0; border-radius:16px;
+    background:#0ea5e9; color:#04212f; font-size:17px; font-weight:700; cursor:pointer;
+    box-shadow:0 10px 24px rgba(14,165,233,.28); }
+  #done:active, #closeX:active { transform: scale(.97); }
+  .gone { display:none !important; }
+</style>
+</head>
+<body>
+<div class="glow"></div>
+<div id="state"><div class="spinner"></div><p>جارٍ تحميل الإعلان…</p></div>
+<button id="closeX" aria-label="إغلاق">✕</button>
+<button id="done">تم</button>
+
+<!-- Adsterra Social Bar, site mo-khalefa.github.io, unit 32685961. One load per page view;
+     the app decides when to open this page, so pacing stays in the app. -->
+<script data-cfasync="false" src="https://bauval.org/14/71261f2b9a3f5cbc40294bc2f27a6c46"></script>
+
+<script>
+(function () {
+  var state = document.getElementById('state');
+  var base = document.body.children.length;
+  var closed = false;
+
+  /* The app closes the WebView on whichever of these it wires up. All are optional:
+     the page stays usable when none of them exists. */
+  function closeScreen() {
+    if (closed) return;
+    closed = true;
+    try { if (typeof window.MKAdClose === 'function') { window.MKAdClose(); return; } } catch (e) {}
+    try { if (window.Android && typeof window.Android.closeAd === 'function') { window.Android.closeAd(); return; } } catch (e) {}
+    try { if (window.AndroidBridge && typeof window.AndroidBridge.postMessage === 'function') { window.AndroidBridge.postMessage('mk-ad-close'); return; } } catch (e) {}
+    try { if (window.Android && typeof window.Android.postMessage === 'function') { window.Android.postMessage('mk-ad-close'); return; } } catch (e) {}
+    try { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.mkAdClose) { window.webkit.messageHandlers.mkAdClose.postMessage('close'); return; } } catch (e) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage('mk-ad-close', '*'); } catch (e) {}
+    try { window.close(); } catch (e) {}
+    /* No bridge found: leave a calm dark screen with the way out still on it. */
+    state.classList.add('gone');
+  }
+
+  document.getElementById('closeX').addEventListener('click', closeScreen);
+  document.getElementById('done').addEventListener('click', closeScreen);
+
+  /* Tapping the empty dark background also closes, so there is always a way out
+     even if an ad element covers the buttons. Taps on the ad itself are left alone. */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t === document.body || t === document.documentElement || t.id === 'state' || t.id === 'glow' ||
+        (t.classList && t.classList.contains('glow'))) closeScreen();
+  }, true);
+
+  /* Nothing filled after 8 s: close on our own, so he never stares at a blank screen. */
+  var timer = setTimeout(closeScreen, 8000);
+
+  /* The network inserts its own element into the page when an ad fills: stop the spinner then. */
+  var watch = setInterval(function () {
+    if (document.body.children.length > base) {
+      clearInterval(watch);
+      clearTimeout(timer);
+      state.classList.add('gone');
+    }
+  }, 500);
+})();
+</script>
+</body>
+</html>
