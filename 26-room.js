@@ -7,8 +7,8 @@ let hostId=null, gstate=null, lastCur='', lastProg='', gObs=null, gObsT=null, la
 /* Online rooms play the phone-friendly bank: the page's question/punishment picker asks this. */
 window.__mkOnlineBank=function(){ try{ return !!(inRoom&&code); }catch(e){ return false; } };
 const vpc={}; let ICE=null, iceAt=0;
-function rid(){ let i=localStorage.getItem('cfr_id'); if(!i){ i='u'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3); localStorage.setItem('cfr_id',i);} return i; }
-function amHost(){ try{ return inRoom&&code&&localStorage.getItem('cfr_host_'+code)==='1'; }catch(e){ return false; } }
+function rid(){ let d=''; try{ d=localStorage.getItem('cfr_id')||''; }catch(e){} if(!d){ d='u'+Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3); try{ localStorage.setItem('cfr_id',d); }catch(e){} } let t=''; try{ t=sessionStorage.getItem('cfr_tab')||''; }catch(e){} if(!t){ t='t'+Math.random().toString(36).slice(2,7); try{ sessionStorage.setItem('cfr_tab',t); }catch(e){} } return d+'-'+t; }
+function amHost(){ try{ return inRoom&&code&&sessionStorage.getItem('cfr_host_'+code)==='1'; }catch(e){ return false; } }
 function getIce(force){
   if(!force&&ICE&&Date.now()-iceAt<8*60e3) return Promise.resolve(ICE);
   return fetch('https://'+HOST+'/ice',{cache:'no-store'}).then(r=>r.json()).then(j=>{ICE=j.iceServers;iceAt=Date.now();return ICE;}).catch(()=>{ if(!ICE) ICE=[{urls:['stun:stun.cloudflare.com:3478']}]; return ICE; });
@@ -34,7 +34,7 @@ function onMsg(m){
   }
   if(m.t==='join'){ if(!members[m.id]) members[m.id]={name:'...'}; send(m.id,{k:'name',name:myName,vs:voiceOn,h:amHost()?1:0}); render(); voiceSync(); if(amHost()){ lastGsJson=''; gsSend(); } return; }
   if(m.t==='gone'){ delete members[m.id]; vKill(m.id); if(m.id===hostId){ hostId=null; gstate=null; } render(); renderMirror(); return; }
-  if(m.t==='replaced'){ return; }
+  if(m.t==='replaced'){ try{ sessionStorage.setItem('cfr_tab','t'+Math.random().toString(36).slice(2,7)); }catch(e){} return; }
   if(m.t!=='m') return;
   const k=m.m.k, from=m.from;
   if(k==='name'){ members[from]=Object.assign(members[from]||{},{name:m.m.name||'لاعب',vs:!!m.m.vs}); if(m.m.h) hostId=from; render(); voiceSync(); }
@@ -164,7 +164,7 @@ window.cfrCopy=function(){ const link=location.origin+location.pathname+'?room='
   const fb=()=>{ try{ const t=document.createElement('textarea'); t.value=link; t.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.focus(); t.select(); const ok=document.execCommand('copy'); t.remove(); if(ok){ done(); return; } }catch(e){} window.prompt('انسخ الرابط:',link); };
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(link).then(done,fb); } else fb(); }catch(e){ fb(); } };
 window.cfrSend=function(){ const i=$('#cfr-msg'); if(!i) return; const t=i.value.trim().slice(0,300); if(!t) return; if(!send('*',{k:'chat',t:t})){ toast('الاتصال بيتعاد.. جرب تاني'); return; } i.value=''; addChat(myName,t,true); i.focus(); };
-window.cfrCreate=function(){ if(!nameOk()) return; code=mkCode(); try{ localStorage.setItem('cfr_host_'+code,'1'); }catch(e){} members={}; hostId=null; connect(true); render(); };
+window.cfrCreate=function(){ if(!nameOk()) return; code=mkCode(); try{ sessionStorage.setItem('cfr_host_'+code,'1'); }catch(e){} members={}; hostId=null; connect(true); render(); };
 window.cfrJoin=function(){ if(!nameOk()) return; const c=(($('#cfr-code')||{}).value||'').trim(); if(!/^\d{4}$/.test(c)){ toast('الكود ٤ أرقام'); return; } code=c; members={}; connect(); render(); };
 window.cfrStart=startVoice; window.cfrStop=stopVoice;
 window.cfrLeave=function(){ closing=true; stopVoice(); for(const id in vpc) vKill(id); try{ ws&&ws.close(1000); }catch(e){} ws=null; inRoom=false; code=''; members={}; chat=[]; unread=0; minimized=false; hostId=null; gstate=null; lastCur=''; lastProg=''; clearInterval(ping); render(); renderMirror(); };
