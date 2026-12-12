@@ -217,3 +217,113 @@
   window.addEventListener('online',function(){ setTimeout(tick,1200); });
   if(game) setTimeout(function(){ tick(); setInterval(tick,5000); },5000);
 })();
+
+/* ---------- 6) interstitial, unit 32796679 ----------
+   Carried exactly as Adsterra ships it and exactly as the app carries it: one tag, loaded when
+   the page opens, with no rule of ours in front of it. The network decides when it shows.
+   (The paced hook at 5) above stays unused for now: if he ever wants the interstitial to inherit
+   that pacing instead, move this tag into fire() and nothing else needs to change.) */
+(function () {
+  try {
+    var s = document.createElement('script');
+    s.type = 'text/javascript';
+    s.setAttribute('data-cfasync', 'false');
+    s.src = 'https://bauval.org/14/7d1d61d6d2337f230e1db3e6ff1e2b06';
+    (document.body || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();
+
+/* ---------- 7) social bar, unit 32685961 ----------
+   The same trigger block the app runs, now on the game page itself rather than only inside the
+   ad pages: the 3rd answered question, every 3 after it, and once at the start of each new
+   round. A key fires once per session; two keys that land close together are pushed at least
+   ten seconds apart, so a burst cannot happen. */
+/* Social Bar unit 32685961, fix49 triggers: the 3rd answered question, then every 3 after it,
+   and once at the start of each new round. A trigger key fires once per session; two keys that
+   land close together are pushed apart to ten seconds, so a burst cannot happen. */
+(function () {
+  try {
+    if (window.__mkSB2) return;
+    window.__mkSB2 = 1;
+    var SRC = 'https://bauval.org/14/71261f2b9a3f5cbc40294bc2f27a6c46';
+    var fired = {}, lastAt = 0;
+    function runBar() {
+      try {
+        var old = document.querySelectorAll('[data-mksb="1"]');
+        for (var i = 0; i < old.length; i++) { try { old[i].parentNode.removeChild(old[i]); } catch (e) {} }
+        var host = document.body || document.documentElement, had = [];
+        for (var i = 0; i < host.children.length; i++) had.push(host.children[i]);
+        var s = document.createElement('script');
+        s.type = 'text/javascript';
+        s.setAttribute('data-cfasync', 'false');
+        s.src = SRC;
+        host.appendChild(s);
+        var tag = function () {
+          try {
+            var k = host.children;
+            for (var j = 0; j < k.length; j++) { if (had.indexOf(k[j]) < 0) k[j].setAttribute('data-mksb', '1'); }
+          } catch (e) {}
+        };
+        setTimeout(tag, 2500); setTimeout(tag, 6000);
+      } catch (e) {}
+    }
+    function fire(key) {
+      if (!key || fired[key]) return;
+      fired[key] = 1;
+      var wait = 10000 - (Date.now() - lastAt);
+      if (wait < 0) wait = 0;
+      setTimeout(function () { lastAt = Date.now(); runBar(); }, wait);
+    }
+    function norm(t) { return (t || '').replace(/\s+/g, ' ').trim(); }
+    function vis(e) { return !!e && e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none'; }
+    var qn = 0, qsig = '';
+    function checkQ() {
+      var c = document.querySelector('.q-card');
+      if (!c || !vis(c)) { qsig = ''; return; }
+      var sig = norm(c.textContent);
+      if (!sig || sig === qsig) return;
+      qsig = sig;
+      qn++;
+      if (qn >= 3 && qn % 3 === 0) fire('q' + qn);
+    }
+    setInterval(checkQ, 250);
+    var roundSeen = 0;
+    document.addEventListener('click', function (e) {
+      try {
+        var n = e.target;
+        while (n && n !== document.body && n.tagName !== 'BUTTON') n = n.parentElement;
+        if (!n || n.tagName !== 'BUTTON') return;
+        var t = norm(n.textContent);
+        if (t.indexOf('جولة جديدة') > -1) { roundSeen++; fire('round' + roundSeen); }
+      } catch (x) {}
+    }, true);
+  } catch (e) {}
+})();
+
+/* ---------- 8) popunder, unit 32780261 ----------
+   Once per session, and only from a tap on the game itself (never on the ad strip, the ad
+   screen or the online chip). The network tag is loaded on that first tap, so the popunder it
+   opens lands on a later tap and cannot fire more than once per session. */
+(function () {
+  try {
+    if (window.__mkPop) return;
+    window.__mkPop = 1;
+    var KEY = 'mk_pop_once';
+    try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
+    function load(ev) {
+      try {
+        var t = ev && ev.target;
+        if (t && t.closest && t.closest('#mk-adstrip,#mk-adscreen,#olb')) return;
+      } catch (e) {}
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      document.removeEventListener('pointerdown', load, true);
+      try {
+        var s = document.createElement('script');
+        s.type = 'text/javascript';
+        s.src = 'https://abscloud.org/1/8bb664dcbf05758d418312d1f823c0b5';
+        (document.body || document.documentElement).appendChild(s);
+      } catch (e) {}
+    }
+    document.addEventListener('pointerdown', load, true);
+  } catch (e) {}
+})();
