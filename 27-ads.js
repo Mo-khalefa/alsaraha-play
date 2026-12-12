@@ -218,26 +218,51 @@
   if(game) setTimeout(function(){ tick(); setInterval(tick,5000); },5000);
 })();
 
-/* ---------- 6) interstitial, unit 32796679 ----------
-   Carried exactly as Adsterra ships it and exactly as the app carries it: one tag, loaded when
-   the page opens, with no rule of ours in front of it. The network decides when it shows.
-   (The paced hook at 5) above stays unused for now: if he ever wants the interstitial to inherit
-   that pacing instead, move this tag into fire() and nothing else needs to change.) */
+/* ---------- 6) interstitial, unit 32796679: at the end of a round only ----------
+   Nothing loads when the page opens. The tag is dropped in the first time the end-of-round
+   screen appears (the winner screen, or the «جولة جديدة» button), which means the player has
+   actually finished a round before any interstitial exists. Once per page load, then the
+   network decides when it shows. The paced hook at 5) above is left unused. */
 (function () {
   try {
-    var s = document.createElement('script');
-    s.type = 'text/javascript';
-    s.setAttribute('data-cfasync', 'false');
-    s.src = 'https://bauval.org/14/7d1d61d6d2337f230e1db3e6ff1e2b06';
-    (document.body || document.documentElement).appendChild(s);
+    if (window.__mkEndAd) return;
+    window.__mkEndAd = 1;
+    var fired = false;
+    function ended() {
+      try {
+        var g = window.__gs;
+        if (g && typeof g.state === 'function') { var st = g.state(); if (st && st.s === 'win') return true; }
+      } catch (e) {}
+      var bs = document.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) {
+        var b = bs[i];
+        if (b.offsetWidth && b.offsetHeight && (b.textContent || '').indexOf('جولة جديدة') >= 0) return true;
+      }
+      return false;
+    }
+    function load() {
+      if (fired) return;
+      fired = true;
+      try {
+        var s = document.createElement('script');
+        s.type = 'text/javascript';
+        s.setAttribute('data-cfasync', 'false');
+        s.src = 'https://bauval.org/14/7d1d61d6d2337f230e1db3e6ff1e2b06';
+        (document.body || document.documentElement).appendChild(s);
+      } catch (e) {}
+    }
+    setInterval(function () {
+      if (!ended()) return;
+      window.__mkRoundDone = 1;
+      load();
+    }, 1200);
   } catch (e) {}
 })();
 
 /* ---------- 7) social bar, unit 32685961 ----------
-   The same trigger block the app runs, now on the game page itself rather than only inside the
-   ad pages: the 3rd answered question, every 3 after it, and once at the start of each new
-   round. A key fires once per session; two keys that land close together are pushed at least
-   ten seconds apart, so a burst cannot happen. */
+   The same trigger block the app runs, on the game page itself: the 3rd answered question, every
+   3 after it, and once at the start of each new round. A key fires once per session; two keys
+   that land close together are pushed at least ten seconds apart, so a burst cannot happen. */
 /* Social Bar unit 32685961, fix49 triggers: the 3rd answered question, then every 3 after it,
    and once at the start of each new round. A trigger key fires once per session; two keys that
    land close together are pushed apart to ten seconds, so a burst cannot happen. */
@@ -301,9 +326,9 @@
 })();
 
 /* ---------- 8) popunder, unit 32780261 ----------
-   Once per session, and only from a tap on the game itself (never on the ad strip, the ad
-   screen or the online chip). The network tag is loaded on that first tap, so the popunder it
-   opens lands on a later tap and cannot fire more than once per session. */
+   Only after a round has been finished (window.__mkRoundDone, set by the block above), never
+   from a tap on the ad strip, the ad screen or the online chip, and at most once per session:
+   the network tag is loaded on the first qualifying tap after that round. */
 (function () {
   try {
     if (window.__mkPop) return;
@@ -311,6 +336,7 @@
     var KEY = 'mk_pop_once';
     try { if (sessionStorage.getItem(KEY)) return; } catch (e) {}
     function load(ev) {
+      if (!window.__mkRoundDone) return;
       try {
         var t = ev && ev.target;
         if (t && t.closest && t.closest('#mk-adstrip,#mk-adscreen,#olb')) return;
